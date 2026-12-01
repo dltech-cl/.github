@@ -1,0 +1,36 @@
+# CI base para Cloudflare Workers de DL Tech (acción 7 del informe de mejoras 2026-12-01).
+# Ajusta working-directory. El dry-run arma el bundle sin publicar ni usar credenciales.
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [$default-branch]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck --if-present
+      - run: npm test --if-present
+      - name: wrangler deploy --dry-run
+        run: npx --yes wrangler@4.136.2 deploy --dry-run --outdir "$RUNNER_TEMP/build"

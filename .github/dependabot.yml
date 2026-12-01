@@ -1,0 +1,13 @@
+# Actualizaciones de dependencias (acción 11 del informe de mejoras 2026-12-01). Semanal, agrupadas, con límite de PRs.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Santiago
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci"

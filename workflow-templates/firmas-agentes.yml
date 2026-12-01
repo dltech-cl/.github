@@ -1,0 +1,41 @@
+# Verifica que los commits de los agentes DEV (GitHub App dltech-dev-agentes) estén firmados con una llave
+# registrada en dltech-cl/.github/firmas/allowed_signers (PRO-DEV-001; acción 7 del informe 2026-12-01).
+# Un commit con el correo del bot y sin firma válida = suplantación o error de configuración del agente.
+name: firmas-agentes
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  firmas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verificar firmas de commits del bot
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CABEZA: ${{ github.event.pull_request.head.sha }}
+          BOT: "363330019+dltech-dev-agentes[bot]@users.noreply.github.com"
+        run: |
+          firmas="$RUNNER_TEMP/allowed_signers"
+          curl -fsSL https://raw.githubusercontent.com/dltech-cl/.github/main/firmas/allowed_signers -o "$firmas"
+          fallas=0; revisados=0
+          for c in $(git rev-list "$BASE..$CABEZA"); do
+            autor=$(git log -1 --format=%ae "$c"); confirmador=$(git log -1 --format=%ce "$c")
+            [ "$autor" = "$BOT" ] || [ "$confirmador" = "$BOT" ] || continue
+            revisados=$((revisados + 1))
+            if git -c gpg.ssh.allowedSignersFile="$firmas" verify-commit "$c" 2>"$RUNNER_TEMP/v.txt"; then
+              echo "OK $(git log -1 --format='%h %an' "$c") · $(grep -o 'SHA256:[^ ]*' "$RUNNER_TEMP/v.txt")"
+            else
+              echo "::error::Commit $c con correo del bot sin firma válida registrada"; fallas=1
+            fi
+          done
+          echo "Commits del bot revisados: $revisados"
+          exit $fallas

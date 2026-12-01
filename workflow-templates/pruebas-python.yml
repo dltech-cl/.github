@@ -1,0 +1,45 @@
+# CI base para proyectos Python de DL Tech (acción 7 del informe de mejoras 2026-12-01).
+# Ajusta las rutas de pytest y ruff. Amplía las reglas de ruff por PR cuando el repo esté limpio.
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [$default-branch]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: |
+          python -m pip install --disable-pip-version-check "pytest>=7.0"
+          if [ -f requirements.txt ]; then python -m pip install --disable-pip-version-check -r requirements.txt; fi
+      - run: python -m pytest -q -p no:cacheprovider
+
+  ruff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check "ruff==0.14.6"
+      - run: ruff check --select E9,F63,F7,F82 --output-format github .
