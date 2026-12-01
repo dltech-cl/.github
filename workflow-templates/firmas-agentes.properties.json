@@ -1,0 +1,7 @@
+{
+  "name": "Firmas de commits de agentes",
+  "description": "Verifica que los commits del bot dltech-dev-agentes estén firmados con una llave registrada.",
+  "categories": [
+    "Continuous integration"
+  ]
+}

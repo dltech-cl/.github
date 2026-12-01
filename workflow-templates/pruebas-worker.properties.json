@@ -1,0 +1,7 @@
+{
+  "name": "Pruebas Cloudflare Worker",
+  "description": "Typecheck, pruebas y wrangler deploy --dry-run.",
+  "categories": [
+    "Continuous integration"
+  ]
+}
